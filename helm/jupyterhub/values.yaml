@@ -3,7 +3,7 @@ jupyterhub:
     hook:
       enabled: false
     continuous:
-      enabled: false
+      enabled: true              # Cache the notebook image before a user starts.
   # --- proxy & TLS ------------------------------    
   proxy:
     secretToken: "202514bc356ab5cc5897de5897c63596626a9f05e1e758e7057ce821b9cc1add"
@@ -33,6 +33,7 @@ jupyterhub:
 
   # --- single-user resources & GPU --------------
   singleuser:
+    startTimeout: 1200            # Allow a cold CUDA image pull to finish.
     image:
       name: quay.io/jupyter/pytorch-notebook
       tag: cuda12-python-3.12
