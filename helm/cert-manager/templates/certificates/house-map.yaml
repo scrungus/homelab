@@ -1,0 +1,17 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: house-map-cert
+  namespace: house-map
+spec:
+  secretName: house-map-tls
+  duration: 8760h
+  renewBefore: 720h
+  dnsNames:
+    - house.mama.lab
+  usages:
+    - server auth
+  issuerRef:
+    name: homelab-issuer
+    kind: ClusterIssuer
+    group: cert-manager.io
