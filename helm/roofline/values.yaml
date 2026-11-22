@@ -1,0 +1,4 @@
+truenasAddress: 100.95.146.90
+port: 3003
+host: roofline.mama.lab
+tlsSecretName: roofline-tls
