@@ -1,0 +1,4 @@
+apiVersion: v2
+name: arc-jobs
+description: Isolated namespace for the ARC synthetic GPU diagnostic
+version: 0.1.0
