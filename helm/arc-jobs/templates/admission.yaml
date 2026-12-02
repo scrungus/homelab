@@ -1,0 +1,52 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata: {name: arc-jobs-diagnostic}
+spec:
+  failurePolicy: Fail
+  paramKind: {apiVersion: v1, kind: PodTemplate}
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [batch]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [jobs]
+  matchConditions:
+    - name: only-arc
+      expression: request.namespace == 'arc-jobs'
+  validations:
+    - expression: request.userInfo.username == 'system:serviceaccount:arc-jobs:arc-dispatch'
+      message: Only the ARC dispatcher may submit a diagnostic.
+    - expression: object.spec.template.spec == params.template.spec
+      message: Pod configuration must exactly match the operator-owned diagnostic.
+    - expression: >-
+        object.metadata.name.matches('^arc-[0-9a-f]{16}$') &&
+        object.metadata.labels == {'arc-attempt': object.metadata.name} &&
+        (!has(object.metadata.annotations) || size(object.metadata.annotations) == 0) &&
+        !has(object.metadata.ownerReferences) && !has(object.metadata.finalizers) &&
+        !has(object.spec.template.metadata.ownerReferences) && !has(object.spec.template.metadata.finalizers) &&
+        (!has(object.spec.template.metadata.annotations) || size(object.spec.template.metadata.annotations) == 0) &&
+        object.spec.template.metadata.labels.all(k, k in ['controller-uid','batch.kubernetes.io/controller-uid','job-name','batch.kubernetes.io/job-name'])
+      message: Unsupported ARC metadata.
+    - expression: >-
+        object.spec.parallelism == 1 && object.spec.completions == 1 &&
+        object.spec.activeDeadlineSeconds == 90 && object.spec.backoffLimit == 0 &&
+        object.spec.ttlSecondsAfterFinished == 86400 &&
+        object.spec.completionMode == 'NonIndexed' && !object.spec.suspend &&
+        (!has(object.spec.manualSelector) || !object.spec.manualSelector) &&
+        !has(object.spec.managedBy) && !has(object.spec.podFailurePolicy) &&
+        !has(object.spec.successPolicy)
+      message: Only the bounded single-attempt Job is permitted.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata: {name: arc-jobs-diagnostic}
+spec:
+  policyName: arc-jobs-diagnostic
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels: {kubernetes.io/metadata.name: arc-jobs}
+  paramRef:
+    name: arc-approved-diagnostic
+    namespace: arc-jobs
+    parameterNotFoundAction: Deny

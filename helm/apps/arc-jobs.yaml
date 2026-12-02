@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: arc-jobs
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/scrungus/homelab.git
+    targetRevision: HEAD
+    path: helm/arc-jobs
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: arc-jobs
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: restricted
