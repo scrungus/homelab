@@ -1,0 +1,2 @@
+# Set by a reviewed Git change after verifying the upstream CUDA image.
+workerImage: ""

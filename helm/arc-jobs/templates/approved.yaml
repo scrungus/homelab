@@ -1,0 +1,50 @@
+{{ if .Values.workerImage }}
+{{ if not (regexMatch "^pytorch/pytorch@sha256:[0-9a-f]{64}$" .Values.workerImage) }}{{ fail "expected reviewed upstream PyTorch image by SHA-256" }}{{ end }}
+apiVersion: v1
+kind: PodTemplate
+metadata:
+  name: arc-approved-diagnostic
+template:
+  spec:
+    runtimeClassName: nvidia
+    restartPolicy: Never
+    serviceAccountName: arc-experiment
+    automountServiceAccountToken: false
+    enableServiceLinks: false
+    terminationGracePeriodSeconds: 5
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 65532
+      seccompProfile:
+        type: RuntimeDefault
+    containers:
+    - name: experiment
+      image: {{ .Values.workerImage | quote }}
+      command:
+      - python3
+      - -I
+      - -B
+      - -c
+      - |
+        import json, torch
+        a = torch.arange(256, dtype=torch.int64, device="cuda")
+        print(json.dumps({"sum_squares": (a*a).sum().item()}))
+      env:
+      - name: HOME
+        value: /nonexistent
+      resources:
+        limits:
+          cpu: '1'
+          memory: 1Gi
+          nvidia.com/gpu: '1'
+        requests:
+          cpu: '1'
+          memory: 1Gi
+          nvidia.com/gpu: '1'
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+          - ALL
+{{ end }}

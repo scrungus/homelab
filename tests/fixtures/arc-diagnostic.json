@@ -1,0 +1,73 @@
+{
+  "apiVersion": "batch/v1",
+  "kind": "Job",
+  "metadata": {
+    "name": "arc-0123456789abcdef",
+    "namespace": "arc-jobs",
+    "labels": {
+      "arc-attempt": "arc-0123456789abcdef"
+    }
+  },
+  "spec": {
+    "activeDeadlineSeconds": 90,
+    "ttlSecondsAfterFinished": 86400,
+    "backoffLimit": 0,
+    "template": {
+      "spec": {
+        "runtimeClassName": "nvidia",
+        "restartPolicy": "Never",
+        "serviceAccountName": "arc-experiment",
+        "automountServiceAccountToken": false,
+        "enableServiceLinks": false,
+        "terminationGracePeriodSeconds": 5,
+        "securityContext": {
+          "runAsNonRoot": true,
+          "runAsUser": 65532,
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        },
+        "containers": [
+          {
+            "name": "experiment",
+            "image": "pytorch/pytorch@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "command": [
+              "python3",
+              "-I",
+              "-B",
+              "-c",
+              "import json, torch\na = torch.arange(256, dtype=torch.int64, device=\"cuda\")\nprint(json.dumps({\"sum_squares\": (a*a).sum().item()}))\n"
+            ],
+            "env": [
+              {
+                "name": "HOME",
+                "value": "/nonexistent"
+              }
+            ],
+            "resources": {
+              "limits": {
+                "cpu": "1",
+                "memory": "1Gi",
+                "nvidia.com/gpu": "1"
+              },
+              "requests": {
+                "cpu": "1",
+                "memory": "1Gi",
+                "nvidia.com/gpu": "1"
+              }
+            },
+            "securityContext": {
+              "allowPrivilegeEscalation": false,
+              "readOnlyRootFilesystem": true,
+              "capabilities": {
+                "drop": [
+                  "ALL"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}

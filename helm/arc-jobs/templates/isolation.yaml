@@ -48,6 +48,7 @@ rules:
   - apiGroups: [networking.k8s.io]
     resources: [networkpolicies]
     verbs: [list]
+{{ if .Values.workerImage }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -55,3 +56,4 @@ metadata: {name: arc-dispatch}
 roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: arc-dispatch}
 subjects:
   - {kind: ServiceAccount, name: arc-dispatch, namespace: arc-jobs}
+{{ end }}
