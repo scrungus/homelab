@@ -19,5 +19,5 @@ traefik:
   
   providers:
     kubernetesIngress:
-      ingressEndpoint:
-        publishedService: "kube-system/traefik"
+      publishedService:
+        enabled: true
