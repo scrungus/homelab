@@ -1,0 +1,52 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: arc-developer}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: arc-workload}
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: arc-developer}
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [create, get, list, watch, update, patch, delete]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [create, get, list, watch, update, patch, delete]
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [create, get, list, watch, update, patch, delete]
+  - apiGroups: [apps]
+    resources: [replicasets]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: arc-developer}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: arc-developer}
+subjects:
+  - {kind: ServiceAccount, name: arc-developer, namespace: arc-dev}
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata: {name: arc-dev-limits}
+spec:
+  hard:
+    pods: "4"
+    count/jobs.batch: "6"
+    count/deployments.apps: "2"
+    requests.cpu: "2"
+    limits.cpu: "2"
+    requests.memory: 2Gi
+    limits.memory: 2Gi
+    requests.ephemeral-storage: 2Gi
+    limits.ephemeral-storage: 2Gi
+    requests.nvidia.com/gpu: "0"

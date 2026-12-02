@@ -1,0 +1,60 @@
+{{- range $kind := list "pods" "templates" }}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata: {name: arc-dev-{{ $kind }}}
+spec:
+  failurePolicy: Fail
+  matchConditions:
+    - name: workspace
+      expression: request.namespace == 'arc-dev'
+  matchConstraints:
+    resourceRules:
+{{- if eq $kind "pods" }}
+      - {apiGroups: [""], apiVersions: [v1], resources: [pods], operations: [CREATE, UPDATE]}
+{{- else }}
+      - {apiGroups: [batch], apiVersions: [v1], resources: [jobs], operations: [CREATE, UPDATE]}
+      - {apiGroups: [apps], apiVersions: [v1], resources: [deployments], operations: [CREATE, UPDATE]}
+{{- end }}
+  variables:
+    - name: pod
+      expression: {{ if eq $kind "pods" }}object.spec{{ else }}object.spec.template.spec{{ end }}
+    - name: meta
+      expression: {{ if eq $kind "pods" }}object.metadata{{ else }}object.spec.template.metadata{{ end }}
+    - name: containers
+      expression: >-
+        variables.pod.containers + (has(variables.pod.initContainers) ? variables.pod.initContainers : [])
+  validations:
+    - expression: >-
+        variables.pod.serviceAccountName == 'arc-workload' &&
+        has(variables.pod.automountServiceAccountToken) && !variables.pod.automountServiceAccountToken &&
+        !has(variables.pod.imagePullSecrets)
+      message: Use only the tokenless workspace workload identity.
+    - expression: >-
+        (!has(variables.pod.volumes) || variables.pod.volumes.all(v, has(v.emptyDir))) &&
+        variables.containers.all(c, !has(c.envFrom) &&
+          (!has(c.env) || c.env.all(e, !has(e.valueFrom) || !has(e.valueFrom.secretKeyRef))))
+      message: Only emptyDir volumes and non-secret environment inputs are permitted.
+    - expression: >-
+        !has(variables.pod.runtimeClassName) && !has(variables.pod.resourceClaims) &&
+        (!has(variables.pod.os) || variables.pod.os.name == 'linux') &&
+        (!has(variables.pod.ephemeralContainers) || size(variables.pod.ephemeralContainers) == 0) &&
+        (!has(variables.meta.annotations) || size(variables.meta.annotations) == 0)
+      message: Use the standard Linux runtime without injected containers, annotations or device claims.
+    - expression: >-
+        (!has(variables.pod.hostNetwork) || !variables.pod.hostNetwork) &&
+        (!has(variables.pod.hostPID) || !variables.pod.hostPID) &&
+        (!has(variables.pod.hostIPC) || !variables.pod.hostIPC) &&
+        variables.containers.all(c, !has(c.securityContext) || !has(c.securityContext.privileged) || !c.securityContext.privileged)
+      message: Host namespaces and privileged containers are forbidden.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata: {name: arc-dev-{{ $kind }}}
+spec:
+  policyName: arc-dev-{{ $kind }}
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels: {kubernetes.io/metadata.name: arc-dev}
+{{- end }}

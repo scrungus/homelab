@@ -1,0 +1,4 @@
+apiVersion: v2
+name: arc-dev
+description: Network-enabled single-developer ARC workspace
+version: 0.1.0
