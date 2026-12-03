@@ -26,8 +26,8 @@ data:
     # qBittorrent's backslash keys are handled correctly).
     setini() {
       f="$1"; sec="$2"; key="$3"; val="$4"
-      awk -v sec="$sec" -v key="$key" -v val="$val" '
-        BEGIN { insec=0; done=0 }
+      INI_KEY="$key" awk -v sec="$sec" -v val="$val" '
+        BEGIN { key=ENVIRON["INI_KEY"]; insec=0; done=0 }
         /^\[.*\]$/ {
           if (insec && !done) { print key "=" val; done=1 }
           insec = ($0 == "[" sec "]")
@@ -57,6 +57,19 @@ data:
       sed -i '/^\[BitTorrent\]$/a Session\\DisableAutoTMMByDefault=false' "$CONF"
     fi
 
+    # Apply the proxy before qBittorrent starts, including peer and DNS requests.
+    grep -q '^\[Network\]$' "$CONF" || printf '\n[Network]\n' >> "$CONF"
+    setini "$CONF" "Network" 'Proxy\Type' "SOCKS5"
+    setini "$CONF" "Network" 'Proxy\IP' "nordvpn-proxy.qbittorrent.svc.cluster.local"
+    setini "$CONF" "Network" 'Proxy\Port' "1080"
+    setini "$CONF" "Network" 'Proxy\AuthEnabled' "false"
+    setini "$CONF" "Network" 'Proxy\HostnameLookupEnabled' "true"
+    setini "$CONF" "Network" 'Proxy\Profiles\BitTorrent' "true"
+    setini "$CONF" "Network" 'Proxy\Profiles\RSS' "true"
+    setini "$CONF" "Network" 'Proxy\Profiles\Misc' "true"
+    setini "$CONF" "BitTorrent" 'Session\ProxyPeerConnections' "true"
+    setini "$CONF" "BitTorrent" 'Session\LSDEnabled' "false"
+
     # Seed the library categories once; never clobber user-managed categories.
     if [ ! -f "$CATS" ] || ! grep -q 'save_path' "$CATS"; then
       cat > "$CATS" <<'JSON'
@@ -73,7 +86,7 @@ data:
     fi
 
     chown "$PUID:$PGID" "$CONF" "$CATS" 2>/dev/null || true
-    echo "[qbit-init] AutoRun + AutoTMM + categories configured"
+    echo "[qbit-init] AutoRun, AutoTMM, categories, and SOCKS5 configured"
 
   # Invoked by qBittorrent on torrent completion with $1 = category (%L).
   # Uses busybox wget (GET) so it needs no curl and no POST support.

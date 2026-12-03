@@ -11,8 +11,3 @@ spec:
     port: 8080
     targetPort: webui
     nodePort: 30088
-  - name: torrenting
-    port: 6881
-    targetPort: torrenting
-    protocol: TCP
-    nodePort: 30681
