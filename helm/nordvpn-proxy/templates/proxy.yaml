@@ -16,6 +16,7 @@ spec:
         app: nordvpn-proxy
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/socks-config.yaml") . | sha256sum }}
+        checksum/firewall: {{ include (print $.Template.BasePath "/firewall-config.yaml") . | sha256sum }}
     spec:
       automountServiceAccountToken: false
       dnsPolicy: None
@@ -62,6 +63,10 @@ spec:
             exec:
               command: ["/gluetun-entrypoint", "healthcheck"]
             periodSeconds: 5
+          volumeMounts:
+            - name: firewall
+              mountPath: /iptables
+              readOnly: true
       containers:
         - name: socks5
           image: ghcr.io/heiher/hev-socks5-server@sha256:5066c9bc8864c801c557c6ec0d8c553729b0513b6ebd5f5ff664f991c8fd92c2
@@ -86,6 +91,9 @@ spec:
               mountPath: /etc/socks5
               readOnly: true
       volumes:
+        - name: firewall
+          configMap:
+            name: nordvpn-proxy-firewall
         - name: config
           configMap:
             name: nordvpn-socks5

@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nordvpn-proxy-firewall
+  namespace: {{ .Release.Namespace }}
+data:
+  post-rules.txt: |
+    iptables -I INPUT -i eth0 ! -s 10.42.0.0/24 -p tcp --dport 1080 -j DROP
+    iptables -I INPUT -i eth0 ! -s 10.42.0.0/24 -p udp --dport 1081:1088 -j DROP

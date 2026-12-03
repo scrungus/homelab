@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: qbittorrent-firewall
+data:
+  ipv4.rules: |
+    *filter
+    :INPUT DROP [0:0]
+    :FORWARD DROP [0:0]
+    :OUTPUT DROP [0:0]
+    -A INPUT -i lo -j ACCEPT
+    -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+    -A INPUT -p tcp --dport 8080 -j ACCEPT
+    -A OUTPUT -o lo -j ACCEPT
+    -A OUTPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+    # Headless SOCKS5 service and UDP relay, on the Flannel pod subnet.
+    -A OUTPUT -d 10.42.0.0/24 -p tcp --dport 1080 -j ACCEPT
+    -A OUTPUT -d 10.42.0.0/24 -p udp --dport 1081:1088 -j ACCEPT
+    # CoreDNS and the media-hooks ClusterIP service.
+    -A OUTPUT -d 10.43.0.10/32 -p udp --dport 53 -j ACCEPT
+    -A OUTPUT -d 10.43.0.10/32 -p tcp --dport 53 -j ACCEPT
+    -A OUTPUT -d 10.43.0.0/16 -p tcp --dport 8080 -j ACCEPT
+    COMMIT
+  ipv6.rules: |
+    *filter
+    :INPUT DROP [0:0]
+    :FORWARD DROP [0:0]
+    :OUTPUT DROP [0:0]
+    -A INPUT -i lo -j ACCEPT
+    -A OUTPUT -o lo -j ACCEPT
+    COMMIT

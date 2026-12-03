@@ -18,8 +18,27 @@ spec:
       labels:
         app: qbittorrent
         nordvpn-proxy-client: "true"
+      annotations:
+        checksum/firewall: {{ include (print $.Template.BasePath "/firewall-configmap.yaml") . | sha256sum }}
     spec:
       initContainers:
+      # The rules live in this pod's network namespace and survive an app restart.
+      - name: firewall
+        image: docker.io/qmcgaw/gluetun@sha256:6b54856716d0de56e5bb00a77029b0adea57284cf5a466f23aad5979257d3045
+        command: ["/bin/sh", "-ec"]
+        args:
+          - |
+            iptables-restore < /firewall/ipv4.rules
+            ip6tables-restore < /firewall/ipv6.rules
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: [ALL]
+            add: [NET_ADMIN]
+        volumeMounts:
+        - name: firewall
+          mountPath: /firewall
+          readOnly: true
       # Declaratively configure AutoRun + AutoTMM + library categories before
       # qBittorrent starts, so the auto-file-into-library behaviour lives in git
       # rather than in WebUI clicks.
@@ -77,6 +96,9 @@ spec:
         - name: hooks
           mountPath: /hooks
       volumes:
+      - name: firewall
+        configMap:
+          name: qbittorrent-firewall
       - name: config
         persistentVolumeClaim:
           claimName: qbittorrent-config
