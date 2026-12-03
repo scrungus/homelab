@@ -10,3 +10,9 @@ limits:
   cpu: "1"
   ephemeral-storage: 1Gi
   memory: 512Mi
+# Temporary single-operation interactive acceptance. Leave closed by default.
+checkoutFixture: false
+# Registry mode requires verified TLS trust, reviewed mirror contents and a
+# matching runner render. Local mode is for explicit offline rehearsals.
+checkoutImageSource: registry
+checkoutRegistryPullPolicy: IfNotPresent
