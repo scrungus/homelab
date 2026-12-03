@@ -8,11 +8,16 @@ spec:
   podSelector:
     matchLabels:
       app: qbittorrent
-  policyTypes: [Ingress, Egress]
+  policyTypes:
+    - Ingress
+    {{- if eq .Values.vpn.mode "enforced" }}
+    - Egress
+    {{- end }}
   ingress:
     - ports:
         - port: 8080
           protocol: TCP
+  {{- if eq .Values.vpn.mode "enforced" }}
   egress:
     - to:
         - podSelector:
@@ -46,3 +51,4 @@ spec:
       ports:
         - port: 8080
           protocol: TCP
+  {{- end }}

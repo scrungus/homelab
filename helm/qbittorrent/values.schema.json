@@ -1,0 +1,15 @@
+{
+  "type": "object",
+  "required": ["vpn"],
+  "properties": {
+    "vpn": {
+      "type": "object",
+      "required": ["mode"],
+      "properties": {
+        "mode": {
+          "enum": ["enforced", "split"]
+        }
+      }
+    }
+  }
+}

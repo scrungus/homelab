@@ -1,0 +1,4 @@
+vpn:
+  # enforced: block direct internet access and proxy all qBittorrent traffic.
+  # split: keep BitTorrent on SOCKS5 and allow RSS and other traffic out directly.
+  mode: enforced

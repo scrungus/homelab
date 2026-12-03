@@ -65,8 +65,8 @@ data:
     setini "$CONF" "Network" 'Proxy\AuthEnabled' "false"
     setini "$CONF" "Network" 'Proxy\HostnameLookupEnabled' "true"
     setini "$CONF" "Network" 'Proxy\Profiles\BitTorrent' "true"
-    setini "$CONF" "Network" 'Proxy\Profiles\RSS' "true"
-    setini "$CONF" "Network" 'Proxy\Profiles\Misc' "true"
+    setini "$CONF" "Network" 'Proxy\Profiles\RSS' "{{ eq .Values.vpn.mode "enforced" }}"
+    setini "$CONF" "Network" 'Proxy\Profiles\Misc' "{{ eq .Values.vpn.mode "enforced" }}"
     setini "$CONF" "BitTorrent" 'Session\ProxyPeerConnections' "true"
     setini "$CONF" "BitTorrent" 'Session\LSDEnabled' "false"
 
