@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: tun-device-plugin
+  namespace: kube-system
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  selector:
+    matchLabels:
+      app: tun-device-plugin
+  template:
+    metadata:
+      labels:
+        app: tun-device-plugin
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: high-end-machine
+      containers:
+        - name: device-plugin
+          image: ghcr.io/squat/generic-device-plugin@sha256:085889f5bf1a734c3b924833065e4874d8b1064e1f98330f2d089046975ed362
+          args:
+            - --domain
+            - devic.es
+            - --device
+            - '{"name":"tun","groups":[{"paths":[{"path":"/dev/net/tun"}]}]}'
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: kubelet-device-plugins
+              mountPath: /var/lib/kubelet/device-plugins
+            - name: tun
+              mountPath: /dev/net
+              readOnly: true
+      volumes:
+        - name: kubelet-device-plugins
+          hostPath:
+            path: /var/lib/kubelet/device-plugins
+            type: Directory
+        - name: tun
+          hostPath:
+            path: /dev/net
+            type: Directory

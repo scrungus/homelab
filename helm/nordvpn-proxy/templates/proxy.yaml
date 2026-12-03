@@ -1,0 +1,128 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nordvpn-proxy
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: nordvpn-proxy
+  template:
+    metadata:
+      labels:
+        app: nordvpn-proxy
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/socks-config.yaml") . | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      dnsPolicy: None
+      dnsConfig:
+        nameservers: ["127.0.0.1"]
+      initContainers:
+        - name: vpn
+          image: docker.io/qmcgaw/gluetun@sha256:6b54856716d0de56e5bb00a77029b0adea57284cf5a466f23aad5979257d3045
+          restartPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              add: [NET_ADMIN]
+          resources:
+            limits:
+              devic.es/tun: 1
+          env:
+            - name: VPN_SERVICE_PROVIDER
+              value: nordvpn
+            - name: VPN_TYPE
+              value: openvpn
+            - name: VPN_INTERFACE
+              value: tun0
+            - name: SERVER_COUNTRIES
+              value: United Kingdom
+            - name: OPENVPN_USER
+              valueFrom:
+                secretKeyRef:
+                  name: qbittorrent-nordvpn
+                  key: username
+            - name: OPENVPN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: qbittorrent-nordvpn
+                  key: password
+            - name: FIREWALL_INPUT_PORTS
+              value: "1080,1081,1082,1083,1084,1085,1086,1087,1088"
+          startupProbe:
+            exec:
+              command: ["/gluetun-entrypoint", "healthcheck"]
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            exec:
+              command: ["/gluetun-entrypoint", "healthcheck"]
+            periodSeconds: 5
+      containers:
+        - name: socks5
+          image: ghcr.io/heiher/hev-socks5-server@sha256:5066c9bc8864c801c557c6ec0d8c553729b0513b6ebd5f5ff664f991c8fd92c2
+          command: ["/app/bin/hev-socks5-server", "/etc/socks5/proxy.yaml"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65534
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          ports:
+            - name: socks5
+              containerPort: 1080
+          readinessProbe:
+            tcpSocket:
+              port: socks5
+          volumeMounts:
+            - name: config
+              mountPath: /etc/socks5
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: nordvpn-socks5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nordvpn-proxy
+  namespace: {{ .Release.Namespace }}
+spec:
+  # UDP ASSOCIATE returns the proxy pod address, so clients use it directly.
+  clusterIP: None
+  selector:
+    app: nordvpn-proxy
+  ports:
+    - name: socks5
+      port: 1080
+      targetPort: socks5
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: nordvpn-proxy
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: nordvpn-proxy
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              nordvpn-proxy-client: "true"
+      ports:
+        - port: 1080
+          protocol: TCP
+        - port: 1081
+          endPort: 1088
+          protocol: UDP
