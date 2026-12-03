@@ -1,0 +1,12 @@
+# Pinned offline Python fixture image used by the existing ARC independent grader.
+# Additional runner images require GitOps review.
+allowedImages:
+  - docker.io/library/python@sha256:1475c4f5b6bcb7d35e57661d6f5d7429ec4041275633c15f2b49350ac898276d
+requests:
+  cpu: 250m
+  ephemeral-storage: 128Mi
+  memory: 256Mi
+limits:
+  cpu: "1"
+  ephemeral-storage: 1Gi
+  memory: 512Mi
