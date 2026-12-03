@@ -48,4 +48,4 @@ kind: RoleBinding
 metadata: {name: arc-dispatch}
 roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: arc-dispatch}
 subjects:
-  - {kind: ServiceAccount, name: arc-controller, namespace: arc-controller}
+  - {kind: ServiceAccount, name: arc-k3s-dispatch, namespace: arc-controller}
