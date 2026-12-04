@@ -41,12 +41,12 @@ spec:
 {{- if eq $kind "templates" }}
           (request.userInfo.username == 'system:serviceaccount:arc-controller:arc-k3s-dispatch' ||
            (request.operation == 'UPDATE' && object.spec == oldObject.spec)) &&
-          object.metadata.name == 'arc-checkout-00000000-0000-4000-8000-000000000001' &&
+          object.metadata.name == 'arc-checkout-00000000-0000-4000-8000-000000000002' &&
           object.spec.activeDeadlineSeconds == 180 && object.spec.ttlSecondsAfterFinished == 3600 &&
           variables.pod == params.template.spec
 {{- else }}
           has(object.metadata.ownerReferences) && object.metadata.ownerReferences.exists(o,
-            o.kind == 'Job' && o.name == 'arc-checkout-00000000-0000-4000-8000-000000000001' && o.controller == true) &&
+            o.kind == 'Job' && o.name == 'arc-checkout-00000000-0000-4000-8000-000000000002' && o.controller == true) &&
           variables.pod.containers == params.template.spec.containers &&
           variables.pod.initContainers == params.template.spec.initContainers &&
           variables.pod.volumes == params.template.spec.volumes &&

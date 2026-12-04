@@ -2,7 +2,7 @@
   "apiVersion": "batch/v1",
   "kind": "Job",
   "metadata": {
-    "name": "arc-checkout-00000000-0000-4000-8000-000000000001",
+    "name": "arc-checkout-00000000-0000-4000-8000-000000000002",
     "namespace": "arc"
   },
   "spec": {
@@ -298,12 +298,16 @@
                 "name": "ipc",
                 "mountPath": "/arc-check",
                 "readOnly": true
+              },
+              {
+                "name": "worker-tmp",
+                "mountPath": "/tmp"
               }
             ],
             "env": [
               {
                 "name": "ARC_OPERATION",
-                "value": "00000000-0000-4000-8000-000000000001"
+                "value": "00000000-0000-4000-8000-000000000002"
               },
               {
                 "name": "ARC_POD_UID",
@@ -330,7 +334,7 @@
             ],
             "args": [
               "collect",
-              "{\"base_sha256\": \"13495588546e135093cc19bdfe326dc5342e7c4f32453e1b110789e51795285f\", \"environment\": \"07345a9a4bb05a09d1241c693328adf600510b98a49a9dcb279ac314bf771654\", \"operation\": \"00000000-0000-4000-8000-000000000001\", \"path\": \"src/main.rs\", \"revision\": \"607bf742f4afcac3c157db0527980ec2595384cf\"}"
+              "{\"base_sha256\": \"13495588546e135093cc19bdfe326dc5342e7c4f32453e1b110789e51795285f\", \"environment\": \"07345a9a4bb05a09d1241c693328adf600510b98a49a9dcb279ac314bf771654\", \"operation\": \"00000000-0000-4000-8000-000000000002\", \"path\": \"src/main.rs\", \"revision\": \"607bf742f4afcac3c157db0527980ec2595384cf\"}"
             ],
             "resources": {
               "requests": {
@@ -388,6 +392,12 @@
             "name": "tmp",
             "emptyDir": {
               "sizeLimit": "128Mi"
+            }
+          },
+          {
+            "name": "worker-tmp",
+            "emptyDir": {
+              "sizeLimit": "16Mi"
             }
           }
         ]
