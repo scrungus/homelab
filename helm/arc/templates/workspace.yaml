@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: arc-workload}
+automountServiceAccountToken: false
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: arc-deny-all}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: v1
+kind: LimitRange
+metadata: {name: arc-container}
+spec:
+  limits:
+    - type: Container
+      defaultRequest: {{ .Values.requests | toJson }}
+      default: {{ .Values.limits | toJson }}
+      max: {{ .Values.limits | toJson }}
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata: {name: arc-limit}
+spec:
+  hard:
+    pods: "2"
+    count/jobs.batch: "6"
+    limits.cpu: "2"
+    limits.memory: 1Gi
+    requests.cpu: "2"
+    requests.memory: 1Gi
+    requests.nvidia.com/gpu: "0"
+    limits.ephemeral-storage: 2Gi
+    requests.ephemeral-storage: 2Gi
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: arc-dispatch}
+rules:
+  - {apiGroups: [batch], resources: [jobs], verbs: [create, get, delete]}
+  - {apiGroups: [""], resources: [pods], verbs: [get, list]}
+  - {apiGroups: [""], resources: [pods/log], verbs: [get]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: arc-dispatch}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: arc-dispatch}
+subjects:
+  - {kind: ServiceAccount, name: arc-k3s-dispatch, namespace: arc-controller}

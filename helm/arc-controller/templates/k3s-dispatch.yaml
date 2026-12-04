@@ -1,0 +1,4 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: arc-k3s-dispatch, namespace: arc-controller}
+automountServiceAccountToken: false

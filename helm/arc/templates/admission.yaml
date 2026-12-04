@@ -1,0 +1,96 @@
+{{- range $kind := list "pods" "templates" }}
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata: {name: arc-{{ $kind }}}
+spec:
+  failurePolicy: Fail
+{{- if $.Values.checkoutFixture }}
+  paramKind: {apiVersion: v1, kind: PodTemplate}
+{{- end }}
+  matchConditions:
+    - name: workspace
+      expression: request.namespace == 'arc'
+  matchConstraints:
+    resourceRules:
+{{- if eq $kind "pods" }}
+      - {apiGroups: [""], apiVersions: [v1], resources: [pods], operations: [CREATE, UPDATE]}
+{{- else }}
+      - {apiGroups: [batch], apiVersions: [v1], resources: [jobs], operations: [CREATE, UPDATE]}
+{{- end }}
+  variables:
+    - name: pod
+      expression: {{ if eq $kind "pods" }}object.spec{{ else }}object.spec.template.spec{{ end }}
+    - name: meta
+      expression: {{ if eq $kind "pods" }}object.metadata{{ else }}object.spec.template.metadata{{ end }}
+    - name: containers
+      expression: >-
+        variables.pod.containers + (has(variables.pod.initContainers) ? variables.pod.initContainers : [])
+  validations:
+{{- if eq $kind "templates" }}
+    - expression: >-
+        object.spec.parallelism == 1 && object.spec.completions == 1 &&
+        object.spec.backoffLimit == 0 && has(object.spec.activeDeadlineSeconds) &&
+        object.spec.activeDeadlineSeconds <= 900 && has(object.spec.ttlSecondsAfterFinished) &&
+        object.spec.ttlSecondsAfterFinished <= 86400 && object.spec.template.spec.restartPolicy == 'Never'
+      message: Submit a single bounded Job with zero retries and automatic cleanup.
+{{- end }}
+    - expression: >-
+{{- if $.Values.checkoutFixture }}
+        (
+{{- if eq $kind "templates" }}
+          (request.userInfo.username == 'system:serviceaccount:arc-controller:arc-k3s-dispatch' ||
+           (request.operation == 'UPDATE' && object.spec == oldObject.spec)) &&
+          object.metadata.name == 'arc-checkout-00000000-0000-4000-8000-000000000002' &&
+          object.spec.activeDeadlineSeconds == 180 && object.spec.ttlSecondsAfterFinished == 3600 &&
+          variables.pod == params.template.spec
+{{- else }}
+          has(object.metadata.ownerReferences) && object.metadata.ownerReferences.exists(o,
+            o.kind == 'Job' && o.name == 'arc-checkout-00000000-0000-4000-8000-000000000002' && o.controller == true) &&
+          variables.pod.containers == params.template.spec.containers &&
+          variables.pod.initContainers == params.template.spec.initContainers &&
+          variables.pod.volumes == params.template.spec.volumes &&
+          variables.pod.securityContext == params.template.spec.securityContext
+{{- end }}
+        ) ||
+{{- end }}
+        variables.containers.all(c, c.image in {{ $.Values.allowedImages | toJson }} &&
+          has(c.securityContext) && has(c.securityContext.readOnlyRootFilesystem) &&
+          c.securityContext.readOnlyRootFilesystem)
+      message: Use a reviewed image and a read-only root filesystem.
+    - expression: >-
+        variables.pod.serviceAccountName == 'arc-workload' &&
+        has(variables.pod.automountServiceAccountToken) && !variables.pod.automountServiceAccountToken &&
+        !has(variables.pod.imagePullSecrets)
+      message: Use only the tokenless workspace workload identity.
+    - expression: >-
+        (!has(variables.pod.volumes) || variables.pod.volumes.all(v, has(v.emptyDir))) &&
+        variables.containers.all(c, !has(c.envFrom) &&
+          (!has(c.env) || c.env.all(e, !has(e.valueFrom) || !has(e.valueFrom.secretKeyRef))))
+      message: Only emptyDir volumes and non-secret environment inputs are permitted.
+    - expression: >-
+        !has(variables.pod.runtimeClassName) && !has(variables.pod.resourceClaims) &&
+        (!has(variables.pod.os) || variables.pod.os.name == 'linux') &&
+        (!has(variables.pod.ephemeralContainers) || size(variables.pod.ephemeralContainers) == 0) &&
+        (!has(variables.meta.annotations) || size(variables.meta.annotations) == 0)
+      message: Use the standard Linux runtime without injected containers, annotations or device claims.
+    - expression: >-
+        (!has(variables.pod.hostNetwork) || !variables.pod.hostNetwork) &&
+        (!has(variables.pod.hostPID) || !variables.pod.hostPID) &&
+        (!has(variables.pod.hostIPC) || !variables.pod.hostIPC) &&
+        variables.containers.all(c, !has(c.securityContext) || !has(c.securityContext.privileged) || !c.securityContext.privileged)
+      message: Host namespaces and privileged containers are forbidden.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata: {name: arc-{{ $kind }}}
+spec:
+  policyName: arc-{{ $kind }}
+  validationActions: [Deny]
+{{- if $.Values.checkoutFixture }}
+  paramRef: {name: arc-checkout-reviewed, namespace: arc, parameterNotFoundAction: Deny}
+{{- end }}
+  matchResources:
+    namespaceSelector:
+      matchLabels: {kubernetes.io/metadata.name: arc}
+{{- end }}
