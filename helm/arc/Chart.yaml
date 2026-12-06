@@ -1,0 +1,4 @@
+apiVersion: v2
+name: arc
+description: CPU-only workspace for isolated ARC worker and grader Jobs
+version: 0.1.0

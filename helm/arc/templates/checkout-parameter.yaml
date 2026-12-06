@@ -1,0 +1,17 @@
+{{- if .Values.checkoutFixture }}
+{{- $pod := (.Files.Get "files/checkout-review-job.json" | fromJson).spec.template.spec }}
+{{- if eq .Values.checkoutImageSource "registry" }}
+{{- $images := dict "seed" "control" "issuer" "control" "collector" "control" "worker" "cli" "checker" "rust" }}
+{{- if not (has .Values.checkoutRegistryPullPolicy (list "Always" "IfNotPresent")) }}{{ fail "unsupported registry pull policy" }}{{ end }}
+{{- range $c := concat $pod.initContainers $pod.containers }}
+{{- $digest := last (splitList "@" $c.image) }}
+{{- $_ := set $c "image" (printf "registry.lab/arc/checkout-%s@%s" (get $images $c.name) $digest) }}
+{{- $_ := set $c "imagePullPolicy" $.Values.checkoutRegistryPullPolicy }}
+{{- end }}
+{{- else if ne .Values.checkoutImageSource "local" }}{{ fail "unsupported checkout image source" }}{{ end }}
+apiVersion: v1
+kind: PodTemplate
+metadata: {name: arc-checkout-reviewed}
+template:
+  spec: {{ $pod | toJson }}
+{{- end }}

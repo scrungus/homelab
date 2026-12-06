@@ -1,0 +1,27 @@
+# Pinned offline Python fixture image used by the existing ARC independent grader.
+# Additional runner images require GitOps review.
+allowedImages:
+  - docker.io/library/python@sha256:1475c4f5b6bcb7d35e57661d6f5d7429ec4041275633c15f2b49350ac898276d
+requests:
+  cpu: 250m
+  ephemeral-storage: 128Mi
+  memory: 256Mi
+limits:
+  cpu: "1"
+  ephemeral-storage: 1Gi
+  memory: 512Mi
+# Temporary single-operation interactive acceptance. Leave closed by default.
+checkoutFixture: false
+# Registry mode requires verified TLS trust, reviewed mirror contents and a
+# matching runner render. Local mode is for explicit offline rehearsals.
+checkoutImageSource: registry
+checkoutRegistryPullPolicy: IfNotPresent
+
+# Ordinary image eligibility for role-named Jev Jobs; volume and workload rules still apply.
+jevImageApprovals:
+  - repository: registry.lab/arc/jev-scorer
+    digest: sha256:12b398dc2638a6098f684cc963cffa0a993b2dcb339646b31d6232a1fbd0234a
+    roles: [worker, grader]
+  - repository: registry.lab/arc/jev-vendor
+    digest: sha256:6714287c3c24adcfbc86ce8de23055fea5ed02aefa1a81dfc326b679dbc8e38e
+    roles: [worker, grader]
