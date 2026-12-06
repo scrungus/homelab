@@ -1,3 +1,11 @@
+{{- $refs := dict "worker" (list) "grader" (list) }}
+{{- range $entry := .Values.jevImageApprovals }}
+{{- if or (not (has $entry.repository (list "registry.lab/arc/jev-scorer" "registry.lab/arc/jev-vendor"))) (not (regexMatch "^sha256:[0-9a-f]{64}$" $entry.digest)) (empty $entry.roles) }}{{ fail "invalid Jev image approval" }}{{ end }}
+{{- range $role := $entry.roles }}
+{{- if not (hasKey $refs $role) }}{{ fail "invalid Jev image role" }}{{ end }}
+{{- $_ := set $refs $role (append (index $refs $role) (printf "%s@%s" $entry.repository $entry.digest)) }}
+{{- end }}
+{{- end }}
 {{- range $kind := list "pods" "templates" }}
 ---
 apiVersion: admissionregistration.k8s.io/v1
@@ -26,6 +34,23 @@ spec:
     - name: containers
       expression: >-
         variables.pod.containers + (has(variables.pod.initContainers) ? variables.pod.initContainers : [])
+    - name: jevJobName
+      expression: >-
+{{- if eq $kind "templates" }}
+        request.userInfo.username == 'system:serviceaccount:arc-controller:arc-k3s-dispatch' ? object.metadata.name : ''
+{{- else }}
+        request.userInfo.username == 'system:serviceaccount:kube-system:job-controller' &&
+        has(object.metadata.ownerReferences) && size(object.metadata.ownerReferences)==1 &&
+        object.metadata.ownerReferences[0].apiVersion=='batch/v1' && object.metadata.ownerReferences[0].kind=='Job' &&
+        has(object.metadata.ownerReferences[0].controller) && object.metadata.ownerReferences[0].controller &&
+        size(object.metadata.ownerReferences[0].uid)>0 ? object.metadata.ownerReferences[0].name : ''
+{{- end }}
+    - name: jevImages
+      expression: >-
+{{- range $role := list "worker" "grader" }}
+        variables.jevJobName.matches('^jev-{{ $role }}-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ? {{ index $refs $role | toJson }} :
+{{- end }}
+        []
   validations:
 {{- if eq $kind "templates" }}
     - expression: >-
@@ -54,7 +79,10 @@ spec:
 {{- end }}
         ) ||
 {{- end }}
-        variables.containers.all(c, c.image in {{ $.Values.allowedImages | toJson }} &&
+        variables.containers.all(c, (c.image in {{ $.Values.allowedImages | toJson }} ||
+          (c.image in variables.jevImages && c.imagePullPolicy in ['Always','IfNotPresent'] &&
+           (c.name=='vendor' ? c.image.startsWith('registry.lab/arc/jev-vendor@') :
+            c.name in ['channel','actions','deps','key'] && c.image.startsWith('registry.lab/arc/jev-scorer@')))) &&
           has(c.securityContext) && has(c.securityContext.readOnlyRootFilesystem) &&
           c.securityContext.readOnlyRootFilesystem)
       message: Use a reviewed image and a read-only root filesystem.

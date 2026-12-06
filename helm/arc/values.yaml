@@ -16,3 +16,12 @@ checkoutFixture: false
 # matching runner render. Local mode is for explicit offline rehearsals.
 checkoutImageSource: registry
 checkoutRegistryPullPolicy: IfNotPresent
+
+# Ordinary image eligibility for role-named Jev Jobs; volume and workload rules still apply.
+jevImageApprovals:
+  - repository: registry.lab/arc/jev-scorer
+    digest: sha256:12b398dc2638a6098f684cc963cffa0a993b2dcb339646b31d6232a1fbd0234a
+    roles: [worker, grader]
+  - repository: registry.lab/arc/jev-vendor
+    digest: sha256:6714287c3c24adcfbc86ce8de23055fea5ed02aefa1a81dfc326b679dbc8e38e
+    roles: [worker, grader]
