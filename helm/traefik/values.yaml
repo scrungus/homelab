@@ -16,6 +16,8 @@ traefik:
     type: LoadBalancer
     spec:
       externalTrafficPolicy: Local
+      externalIPs:
+        - "100.66.242.14"
       loadBalancerIP: "100.66.242.14" 
   
   providers:
