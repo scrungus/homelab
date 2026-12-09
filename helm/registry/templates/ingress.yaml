@@ -4,6 +4,7 @@ kind: Ingress
 metadata:
   name: registry
   annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
     kubernetes.io/ingress.provider: traefik
 spec:
   ingressClassName: {{ .Values.ingress.className }}

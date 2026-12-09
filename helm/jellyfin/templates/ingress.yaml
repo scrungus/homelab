@@ -4,6 +4,7 @@ metadata:
   name: jellyfin
   namespace: jellyfin
   annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
     kubernetes.io/ingress.provider: traefik
 spec:
   ingressClassName: traefik

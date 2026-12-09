@@ -18,6 +18,7 @@ kube-prometheus-stack:
       ingressClassName: traefik
       annotations:
         cert-manager.io/cluster-issuer: homelab-issuer
+        traefik.ingress.kubernetes.io/router.entrypoints: websecure
       hosts:
         - grafana.lab
       tls:
@@ -40,6 +41,7 @@ kube-prometheus-stack:
       ingressClassName: traefik
       annotations:
         cert-manager.io/cluster-issuer: homelab-issuer
+        traefik.ingress.kubernetes.io/router.entrypoints: websecure
       hosts:
         - prometheus.lab
       tls:
@@ -61,6 +63,7 @@ kube-prometheus-stack:
       ingressClassName: traefik
       annotations:
         cert-manager.io/cluster-issuer: homelab-issuer
+        traefik.ingress.kubernetes.io/router.entrypoints: websecure
       hosts:
         - alertmanager.lab
       tls:

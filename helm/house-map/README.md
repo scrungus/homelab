@@ -1,6 +1,6 @@
 # House Map gateway
 
-Routes `http://house.mama.lab` and `https://house.mama.lab` over Tailscale to the static House Map app on
+Routes `https://house.mama.lab` over Tailscale to the static House Map app on
 TrueNAS (`100.95.146.90:3002`). No application workload or data runs in k3s.
 
 HTTPS uses `house-map-tls`, issued by the existing `homelab-issuer` internal CA.

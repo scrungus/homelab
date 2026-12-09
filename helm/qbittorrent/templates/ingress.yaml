@@ -3,6 +3,7 @@ kind: Ingress
 metadata:
   name: qbittorrent
   annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
     kubernetes.io/ingress.class: traefik
     kubernetes.io/ingress.provider: traefik
 spec:

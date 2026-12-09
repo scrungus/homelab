@@ -28,12 +28,17 @@ kind: Ingress
 metadata:
   name: {{ .name }}
   annotations:
-    traefik.ingress.kubernetes.io/router.entrypoints: web
+    cert-manager.io/cluster-issuer: homelab-issuer
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
     {{- if .rootRedirect }}
     traefik.ingress.kubernetes.io/router.middlewares: {{ printf "%s-%s-root@kubernetescrd" $.Release.Namespace .name | quote }}
     {{- end }}
 spec:
   ingressClassName: traefik
+  tls:
+    - hosts:
+        - {{ .host }}
+      secretName: {{ .name }}-tls
   rules:
     - host: {{ .host }}
       http:
@@ -53,8 +58,8 @@ metadata:
   name: {{ .name }}-root
 spec:
   redirectRegex:
-    regex: '^http://([^/]+)/?$'
-    replacement: {{ printf "http://${1}%s" .rootRedirect | quote }}
+    regex: '^https://([^/]+)/?$'
+    replacement: {{ printf "https://${1}%s" .rootRedirect | quote }}
     permanent: false
 {{- end }}
 {{- end }}

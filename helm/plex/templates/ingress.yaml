@@ -4,6 +4,7 @@ metadata:
   name: plex
   namespace: plex
   annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
     kubernetes.io/ingress.provider: traefik
 spec:
   ingressClassName: traefik
@@ -22,6 +23,17 @@ spec:
                 name: plex-plex
                 port:
                   number: {{ .Values.service.port }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: plex-funnel
+  namespace: plex
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+spec:
+  ingressClassName: traefik
+  rules:
     - host: {{ .Values.tailscale.hostname }}
       http:
         paths:
