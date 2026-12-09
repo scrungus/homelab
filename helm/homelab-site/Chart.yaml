@@ -1,0 +1,4 @@
+apiVersion: v2
+name: homelab-site
+description: Public certificate installer and CoreDNS index
+version: 1.0.0
