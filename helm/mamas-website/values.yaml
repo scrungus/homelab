@@ -10,3 +10,9 @@ apps:
     host: commerce.mama.lab
     port: 9002
     rootRedirect: /app
+  - name: filebrowser
+    host: filebrowser.mama.lab
+    port: 30334
+  - name: immich
+    host: immich.mama.lab
+    port: 30041
