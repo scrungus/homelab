@@ -26,7 +26,7 @@ data:
         100.66.242.14 filebrowser.mama.lab
         100.66.242.14 immich.mama.lab
         100.66.242.14 trust.lab
-        100.95.146.90 mama.lab
+        100.66.242.14 mama.lab
         fallthrough
       }
       forward . 8.8.8.8

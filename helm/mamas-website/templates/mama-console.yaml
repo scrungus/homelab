@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mama-console-upstream-ca
+type: Opaque
+stringData:
+  ca.crt: |
+{{ .Files.Get "files/mama-console-upstream.crt" | indent 4 }}
+---
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: mama-console
+spec:
+  # TrueNAS presents its self-signed localhost certificate on the tailnet.
+  serverName: localhost
+  rootCAsSecrets:
+    - mama-console-upstream-ca
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mama-console
+  annotations:
+    traefik.ingress.kubernetes.io/service.serverstransport: mamas-website-mama-console@kubernetescrd
+spec:
+  ports:
+    - name: https
+      port: 443
+      protocol: TCP
+---
+apiVersion: v1
+kind: Endpoints
+metadata:
+  name: mama-console
+subsets:
+  - addresses:
+      - ip: {{ .Values.truenasAddress | quote }}
+    ports:
+      - name: https
+        port: 443
+        protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mama-console
+  annotations:
+    cert-manager.io/cluster-issuer: homelab-issuer
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - mama.lab
+      secretName: mama-console-tls
+  rules:
+    - host: mama.lab
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: mama-console
+                port:
+                  name: https
