@@ -15,6 +15,7 @@ traefik:
   service:
     type: LoadBalancer
     spec:
+      externalTrafficPolicy: Local
       loadBalancerIP: "100.66.242.14" 
   
   providers:
