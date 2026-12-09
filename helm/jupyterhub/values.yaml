@@ -11,6 +11,7 @@ jupyterhub:
       networkPolicy:
         enabled: false           # homelab network is trusted
     service:                             # was publicService
+      type: ClusterIP
       annotations:
         # If you still want this on the *Service* – otherwise move it to ingress.annotations
         traefik.ingress.kubernetes.io/router.entrypoints: websecure
