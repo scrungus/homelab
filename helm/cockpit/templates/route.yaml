@@ -8,21 +8,19 @@ spec:
   ports:
     - name: https
       port: 9090
+      targetPort: 9090
 ---
-apiVersion: discovery.k8s.io/v1
-kind: EndpointSlice
+apiVersion: v1
+kind: Endpoints
 metadata:
-  name: cockpit-host
-  labels:
-    kubernetes.io/service-name: cockpit
-addressType: IPv4
-ports:
-  - name: https
-    protocol: TCP
-    port: 9090
-endpoints:
+  name: cockpit
+subsets:
   - addresses:
-      - 100.66.242.14
+      - ip: 100.66.242.14
+    ports:
+      - name: https
+        port: 9090
+        protocol: TCP
 ---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
