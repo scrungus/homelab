@@ -1,0 +1,72 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: cockpit
+  annotations:
+    traefik.ingress.kubernetes.io/service.serversscheme: https
+spec:
+  ports:
+    - name: https
+      port: 9090
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: cockpit-host
+  labels:
+    kubernetes.io/service-name: cockpit
+addressType: IPv4
+ports:
+  - name: https
+    protocol: TCP
+    port: 9090
+endpoints:
+  - addresses:
+      - 100.66.242.14
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: tailscale-only
+spec:
+  ipAllowList:
+    sourceRange:
+      - 100.64.0.0/10
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cockpit
+spec:
+  secretName: cockpit-tls
+  dnsNames:
+    - cockpit.lab
+  issuerRef:
+    name: homelab-issuer
+    kind: ClusterIssuer
+    group: cert-manager.io
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cockpit
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.middlewares: cockpit-tailscale-only@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - cockpit.lab
+      secretName: cockpit-tls
+  rules:
+    - host: cockpit.lab
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: cockpit
+                port:
+                  name: https

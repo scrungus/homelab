@@ -1,0 +1,5 @@
+apiVersion: v2
+name: cockpit
+description: Tailscale HTTPS access to the homelab Cockpit service
+type: application
+version: 0.1.0
