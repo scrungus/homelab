@@ -1,0 +1,119 @@
+{{- $publicURL := urlParse .Values.publicURL }}
+{{- $path := trimSuffix "/" $publicURL.path }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: homelab-site-ca-bundle
+spec:
+  # The issuer supplies ca.crt on this leaf secret. Only that public file is mounted.
+  secretName: homelab-site-ca-bundle
+  dnsNames:
+    - homelab-site.kube-system.svc
+  issuerRef:
+    name: homelab-issuer
+    kind: ClusterIssuer
+    group: cert-manager.io
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homelab-site
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: homelab-site
+  template:
+    metadata:
+      labels:
+        app: homelab-site
+      annotations:
+        checksum/code: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: site
+          image: {{ .Values.image | quote }}
+          command: ["python", "-B", "/app/server.py"]
+          env:
+            - name: PUBLIC_URL
+              value: {{ .Values.publicURL | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: code
+              mountPath: /app
+              readOnly: true
+            - name: dns
+              mountPath: /data/dns
+              readOnly: true
+            - name: ca
+              mountPath: /data/ca
+              readOnly: true
+      volumes:
+        - name: code
+          configMap:
+            name: homelab-site-code
+        - name: dns
+          configMap:
+            name: coredns-custom
+        - name: ca
+          secret:
+            secretName: homelab-site-ca-bundle
+            optional: true
+            items:
+              - key: ca.crt
+                path: homelab-root-ca.crt
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: homelab-site
+spec:
+  selector:
+    app: homelab-site
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: homelab-site
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+    traefik.ingress.kubernetes.io/router.priority: "1000"
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: {{ $publicURL.hostname | quote }}
+      http:
+        paths:
+          - path: {{ $path | quote }}
+            pathType: Prefix
+            backend:
+              service:
+                name: homelab-site
+                port:
+                  name: http

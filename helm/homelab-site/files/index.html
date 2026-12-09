@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Homelab</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <header class="shell masthead">
+    <span class="wordmark"><span class="prompt" aria-hidden="true">&gt;_</span> homelab</span>
+    <nav aria-label="Page navigation"><a href="#install">Install</a><a href="#domains">Domains</a></nav>
+  </header>
+  <main class="shell">
+    <section class="intro" id="install">
+      <p class="eyebrow">macOS / Linux</p>
+      <h1>Homelab access</h1>
+      <p class="description">Install the Homelab Root CA to open private services over HTTPS without browser certificate warnings.</p>
+      <div class="terminal">
+        <div class="terminal-head"><span>Terminal</span><button type="button" id="copy">Copy command</button></div>
+        <pre><code id="command">__INSTALL_COMMAND__</code></pre>
+      </div>
+      <div class="downloads">
+        <a href="install.sh" download="install.sh">Download script</a>
+        <a href="homelab-root-ca.crt" download>Download public CA</a>
+      </div>
+    </section>
+    <section class="index" id="domains" aria-labelledby="index-title">
+      <div class="index-head">
+        <div>
+          <h2 id="index-title">Domain index</h2>
+          <p class="description" id="index-description">From CoreDNS. Connect to Tailscale to open these services.</p>
+        </div>
+        <label class="search"><span class="sr-only">Filter domains</span><input type="search" id="filter" placeholder="Filter domains"></label>
+      </div>
+      <p class="status" id="status" role="status">Loading domains…</p>
+      <ul id="domain-list" aria-describedby="index-description"></ul>
+    </section>
+  </main>
+</body>
+</html>
