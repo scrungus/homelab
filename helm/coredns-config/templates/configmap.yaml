@@ -23,6 +23,8 @@ data:
         100.66.242.14 commerce.mama.lab
         100.66.242.14 house.mama.lab
         100.66.242.14 roofline.mama.lab
+        100.66.242.14 trust.lab
+        100.95.146.90 truenas.lab
         fallthrough
       }
       forward . 8.8.8.8
