@@ -37,7 +37,21 @@ spec:
     - name: jevJobName
       expression: >-
 {{- if eq $kind "templates" }}
-        request.userInfo.username == 'system:serviceaccount:arc-controller:arc-k3s-dispatch' ? object.metadata.name : ''
+        (request.userInfo.username == 'system:serviceaccount:arc-controller:arc-k3s-dispatch' ||
+         (request.operation == 'UPDATE' && (!has(request.subResource) || request.subResource == '') &&
+          request.userInfo.username == 'system:serviceaccount:kube-system:generic-garbage-collector' &&
+          has(oldObject.metadata.deletionTimestamp) &&
+          object.metadata.deletionTimestamp == oldObject.metadata.deletionTimestamp &&
+          object.metadata.uid == oldObject.metadata.uid && object.spec == oldObject.spec &&
+          has(oldObject.metadata.finalizers) && 'foregroundDeletion' in oldObject.metadata.finalizers &&
+          (has(object.metadata.finalizers) ? object.metadata.finalizers : []) ==
+            oldObject.metadata.finalizers.filter(f, f != 'foregroundDeletion') &&
+          (has(object.metadata.labels) ? object.metadata.labels : {}) ==
+            (has(oldObject.metadata.labels) ? oldObject.metadata.labels : {}) &&
+          (has(object.metadata.annotations) ? object.metadata.annotations : {}) ==
+            (has(oldObject.metadata.annotations) ? oldObject.metadata.annotations : {}) &&
+          (has(object.metadata.ownerReferences) ? object.metadata.ownerReferences : []) ==
+            (has(oldObject.metadata.ownerReferences) ? oldObject.metadata.ownerReferences : []))) ? object.metadata.name : ''
 {{- else }}
         request.userInfo.username == 'system:serviceaccount:kube-system:job-controller' &&
         has(object.metadata.ownerReferences) && size(object.metadata.ownerReferences)==1 &&
