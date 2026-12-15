@@ -1,0 +1,79 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: isolate
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nasdash-data
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nasdash
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: nasdash
+  template:
+    metadata:
+      labels:
+        app: nasdash
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: nasdash
+          image: ghcr.io/lucas-lepajollec/nasdash@sha256:a7b5d99e259ce1e3b5633c2e38820cdedb1694ee56f8a0a4fe81c951c8e79c80
+          env:
+            - {name: HOSTNAME, value: "127.0.0.1"}
+            - {name: NEXT_TELEMETRY_DISABLED, value: "1"}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            exec:
+              command: ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2504/api/health"]
+            periodSeconds: 15
+            timeoutSeconds: 3
+          volumeMounts:
+            - {name: data, mountPath: /app/data}
+            - {name: cache, mountPath: /app/.next/cache}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: nasdash-data
+        - name: cache
+          emptyDir: {sizeLimit: 32Mi}
+        - name: tmp
+          emptyDir: {sizeLimit: 16Mi}
