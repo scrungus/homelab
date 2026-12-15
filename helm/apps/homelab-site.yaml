@@ -12,7 +12,16 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: kube-system
+  ignoreDifferences:
+    - group: ""
+      kind: ConfigMap
+      namespace: kube-system
+      name: homelab-site-public-ca
+      jsonPointers:
+        - /data
   syncPolicy:
+    syncOptions:
+      - RespectIgnoreDifferences=true
     automated:
       prune: true
       selfHeal: true
