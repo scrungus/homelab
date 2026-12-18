@@ -4,6 +4,9 @@ metadata:
   name: {{ .Release.Name }}-plex
 spec:
   replicas: 1
+  # Two servers must never write to the same Plex database.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: plex
@@ -12,6 +15,9 @@ spec:
       labels:
         app: plex
     spec:
+      {{- if .Values.gpu.enabled }}
+      runtimeClassName: nvidia
+      {{- end }}
       containers:
         - name: plex
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -34,6 +40,13 @@ spec:
               value: {{ .Values.environment.TZ | quote }}
             - name: VERSION
               value: {{ .Values.environment.VERSION | quote }}
+          {{- if .Values.gpu.enabled }}
+            - name: NVIDIA_DRIVER_CAPABILITIES
+              value: "compute,video,utility"
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+          {{- end }}
           readinessProbe:
             httpGet:
               path: /identity

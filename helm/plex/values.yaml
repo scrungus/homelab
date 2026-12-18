@@ -1,8 +1,12 @@
 # Default values for Plex
 image:
   repository: lscr.io/linuxserver/plex
-  tag: latest
+  # Keep the running server version stable across the GPU rollout.
+  tag: latest@sha256:1e9b3d440cae2c514a0d59d75171d49596f2da40acb013a1dd364155b8060574
   pullPolicy: Always
+
+gpu:
+  enabled: true
 
 # Service configuration
 service:
