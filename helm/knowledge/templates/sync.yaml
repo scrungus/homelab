@@ -20,6 +20,10 @@ spec:
       containers:
         - name: sync
           image: {{ .Values.sync }}
+          readinessProbe:
+            exec:
+              command: ["grep", "-aq", "--", "--continuous", "/proc/1/cmdline"]
+            periodSeconds: 10
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: {drop: [ALL]}
