@@ -37,6 +37,10 @@ On failures check the count and opaque IDs in index logs. Interrupted work
 resumes from committed spans on restart. Use notes status for current pass
 counts, documents/minute and estimated remaining seconds.
 
+Local Qwen and Winnow share one GPU slot. Eight workers submit bounded
+requests over pod loopback. Adjacent blocks within a section share one
+citation up to 1600 bytes, and longer blocks split at UTF-8 boundaries.
+
 The first successful nonempty ingestion starts benchmark.py. It compares
 the branch's unmodified built-in generator to enriched cards in isolated
 temporary databases on the private claim. Up to 16 source passages are used

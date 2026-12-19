@@ -1,4 +1,5 @@
 import collections
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -124,7 +125,42 @@ def reconcile(root=ROOT, state=STATE):
         tmp.replace(state / "progress.json")
         return status
 
+    def pending_parts():
+        # Read at most one extra source at a time. Only the main thread uses SQLite.
+        for path, _, _ in jobs:
+            if path in failures or (path in old and old[path][1:3] == (files[path], SCHEMA)):
+                continue
+            try:
+                raw = (root / path).read_bytes()
+            except OSError:
+                continue
+            if digest(raw) != files[path]:
+                continue
+            seen = set()
+            for a, b in meta[path]["spans"]:
+                if path in failures:
+                    break
+                part = raw[a:b]
+                key = (ids[path], SCHEMA + digest(part))
+                if key not in seen and not sql.execute(
+                        "SELECT 1 FROM parts WHERE id=? AND k=?", key).fetchone():
+                    seen.add(key)
+                    yield key, part
+
+    parts = pending_parts()
+    pool = ThreadPoolExecutor(max_workers=8)
+    pending = {}
+
+    def fill():
+        while len(pending) < 16:
+            item = next(parts, None)
+            if item is None:
+                break
+            key, raw = item
+            pending[key] = pool.submit(generate, raw.decode())
+
     report()
+    fill()
     for path, refs, revision in jobs:
         doc = ids[path]
         used = set()
@@ -136,7 +172,9 @@ def reconcile(root=ROOT, state=STATE):
             hit = sql.execute("SELECT value FROM parts WHERE id=? AND k=?", (doc,k)).fetchone()
             if hit:
                 return json.loads(hit[0])
-            obj = generate(raw.decode())
+            task = pending.pop((doc, k), None)
+            fill()
+            obj = task.result() if task else generate(raw.decode())
             with sql:
                 sql.execute("INSERT OR REPLACE INTO parts VALUES(?,?,?)", (doc,k,json.dumps(obj)))
             generated += 1
@@ -167,9 +205,14 @@ def reconcile(root=ROOT, state=STATE):
                             sql.execute("DELETE FROM parts WHERE id=? AND k=?", (doc,k))
         except Exception as exc:
             failures.add(path)
+            for key in list(pending):
+                if key[0] == doc:
+                    pending.pop(key).cancel()
+            fill()
             print("failed", doc, type(exc).__name__, flush=True)
         done += 1
         report()
+    pool.shutdown()
     sql.close()
     return report()
 

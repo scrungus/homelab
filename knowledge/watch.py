@@ -1,5 +1,6 @@
 """A single writer. Retry on partial scans and wait for local model startup."""
 import json
+import http.client
 import time
 from pathlib import Path
 
@@ -11,6 +12,13 @@ retry = 0
 while True:
     if Path("/ready/initial").exists():
         try:
+            health = http.client.HTTPConnection("127.0.0.1", 11436, timeout=5)
+            try:
+                health.request("GET", "/health")
+                if health.getresponse().status != 200:
+                    raise RuntimeError("metadata model loading")
+            finally:
+                health.close()
             status = reconcile()
             if (status["indexed"] and not status["failed"] and not result.exists()
                     and time.time() > retry):
