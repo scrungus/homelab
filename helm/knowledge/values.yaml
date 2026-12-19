@@ -4,4 +4,4 @@ storage:
   ready: 16Mi
   index: 50Gi
 sync: registry.lab/knowledge/sync@sha256:2e45bbc77de2850299ccd62efc7f2a4e670df9dffbc04885cabe253cd357e64b
-index: registry.lab/knowledge/index@sha256:40b0ff6a2ce6b6851fc4f28845440447acbeff76b1078ca198ec6c587bb49085
+index: registry.lab/knowledge/index@sha256:96fc9187c365290fb845aed9ecd519543108bb84fb7344cee711732f963eeabd

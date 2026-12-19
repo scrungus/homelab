@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
 test ! -e engine || { echo "Run in a clean checkout without an engine folder" >&2; exit 1; }
-git -C "$1" archive 4f82ad384e21d428434139f5d126d79e245e7b4e --prefix=engine/ | tar xf -
+git -C "$1" archive faa063d16e808bcf55bc935fab7488041bb3f2e3 --prefix=engine/ | tar xf -
 podman build --layers -t localhost/knowledge-sync --target sync .
 podman build --layers -t localhost/knowledge-index .

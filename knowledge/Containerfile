@@ -17,7 +17,7 @@ COPY debian.lock /debian.lock
 RUN apt-get update && apt-get install --no-install-recommends -y $(cat /debian.lock) && rm -rf /var/lib/apt/lists/*
 WORKDIR /code
 COPY --from=rust /build/target/release/jev-engine .
-RUN echo "ba05839ec990d3f9f8cb28bcb17418f18911c2cb943d25e6fd48e46a52a03b54  jev-engine" | sha256sum -c -
+RUN echo "80f2469fa4e4ab5bbd9b812347424ba0ba47d1907a7dcb07b8046cbbddd67428  jev-engine" | sha256sum -c -
 COPY engine/adapter/*.py ./
 # Ollaya 0.18 can leave the CUDA worker allocated after its idle timeout.
 RUN grep -q '"keep_alive": "3m"' engine_adapter.py && sed -i 's/"keep_alive": "3m"/"keep_alive": "-1"/' engine_adapter.py
