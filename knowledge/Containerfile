@@ -1,0 +1,12 @@
+FROM docker.io/library/node@sha256:78986d44d38eda7b1824a770632130453fdaab178657be1f7e61b6de5d70f8ad AS sync
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --no-audit --no-fund && node -e 'new (require("better-sqlite3"))(":memory:")'
+ENV PATH="/app/node_modules/.bin:$PATH" HOME=/auth
+COPY login sync ./
+CMD ["sh","/app/sync"]
+
+FROM docker.io/library/rust@sha256:45c1c35cd364b8055e9e86f8ecd3e8c874b2dcb658d8a4f94b5d111aa0d651a2 AS rust
+WORKDIR /build
+COPY engine/ .
+RUN cargo test --locked --release && cargo build --locked --release

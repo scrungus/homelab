@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+umask 077
+test ! -f /auth/pull-only || exit 1
+ob login
+ob sync-list-remote
+printf 'Remote vault ID or name: '
+read -r vault
+test -n "$vault"
+ob sync-setup --vault "$vault" --path /vault --device-name homelab
+ob sync-config --path /vault --mode pull-only --configs ''
+touch /auth/pull-only

@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: obsidian
+spec:
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: obsidian}
+  template:
+    metadata:
+      labels: {app: obsidian}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: sync
+          image: {{ .Values.sync }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: auth, mountPath: /auth}
+            - {name: vault, mountPath: /vault}
+            - {name: ready, mountPath: /ready}
+      volumes:
+        - name: auth
+          persistentVolumeClaim: {claimName: auth}
+        - name: vault
+          persistentVolumeClaim: {claimName: vault}
+        - name: ready
+          persistentVolumeClaim: {claimName: ready}

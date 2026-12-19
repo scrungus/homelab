@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+umask 077
+while ! test -f /auth/pull-only; do sleep 3; done
+ob sync-config --path /vault --mode pull-only --configs '' >/dev/null 2>&1
+ob sync --path /vault >/dev/null 2>&1
+touch /ready/initial
+exec ob sync --path /vault --continuous >/dev/null 2>&1
