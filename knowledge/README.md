@@ -37,18 +37,24 @@ On failures check the count and opaque IDs in index logs. Interrupted work
 resumes from committed spans on restart. Use notes status for current pass
 counts, documents/minute and estimated remaining seconds.
 
+The production adapter pins the Winnow worker after its first request
+(keep_alive -1). Ollaya 0.18 retained CUDA memory after the previous
+three-minute expiry. Budget about 9 GiB VRAM with both models active.
+
 Local Qwen and Winnow share one GPU slot. Eight workers submit bounded
 requests over pod loopback. Adjacent blocks within a section share one
 citation up to 1600 bytes, and longer blocks split at UTF-8 boundaries.
 
 The first successful nonempty ingestion starts benchmark.py. It compares
-the branch's unmodified built-in generator to enriched cards in isolated
+the branch's unmodified built-in generator, a structured control and enriched cards in isolated
 temporary databases on the private claim. Up to 16 source passages are used
 to generate local paraphrases, plus available aliases or headings. Measures
 are expected-document shortlist recall at 8, verified hit rate at 5 and
 reciprocal rank at 5. These are proxy relevance judgments. Alias and heading
-search can favor the enriched pipeline. This measures the whole pipeline,
-not the causal contribution of the LLM alone. Results are in notes benchmark.
+search can favor the enriched pipeline. The structured control holds the Obsidian fields and
+passage spans fixed, using the engine's deterministic topics and entities
+and the first 16 words of each passage as labels. Generated paraphrases
+may favor the model that produced them. Results are in notes benchmark.
 Run a fresh comparison manually with python3 /code/benchmark.py in the index
 container. Run synthetic checks there with python3 /code/verify.py.
 

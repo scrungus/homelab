@@ -111,15 +111,18 @@ def reconcile(root=ROOT, state=STATE):
         if path not in old or old[path][-1] != revision or ids[path] not in indexed:
             jobs.append((path, refs, revision))
     started = time.monotonic()
-    done = generated = 0
+    done = generated = processed = 0
+    work = sum(len(meta[path]["spans"]) for path, _, _ in jobs)
+    total_spans = sum(len(m["spans"]) for m in meta.values())
 
     def report():
         elapsed = time.monotonic() - started
         status = dict(total=len(files), indexed=len(files)-len(jobs)+done-len(failures),
                       pending=len(jobs)-done, failed=len(failures), generated=generated,
                       docs_per_min=round(done*60/elapsed, 2) if done else 0,
-                      eta_seconds=round((len(jobs)-done)*elapsed/done) if done else
-                      (None if jobs else 0), updated=int(time.time()))
+                      passages=total_spans, remaining_passages=work-processed,
+                      eta_seconds=round((work-processed)*elapsed/processed) if processed else
+                      (None if work else 0), updated=int(time.time()))
         tmp = state / "progress.tmp"
         tmp.write_text(json.dumps(status))
         tmp.replace(state / "progress.json")
@@ -163,20 +166,23 @@ def reconcile(root=ROOT, state=STATE):
     fill()
     for path, refs, revision in jobs:
         doc = ids[path]
+        before = processed
         used = set()
 
         def cached(raw):
-            nonlocal generated
+            nonlocal generated, processed
             k = SCHEMA + digest(raw)
             used.add(k)
             hit = sql.execute("SELECT value FROM parts WHERE id=? AND k=?", (doc,k)).fetchone()
             if hit:
+                processed += 1
                 return json.loads(hit[0])
             task = pending.pop((doc, k), None)
             fill()
             obj = task.result() if task else generate(raw.decode())
             with sql:
                 sql.execute("INSERT OR REPLACE INTO parts VALUES(?,?,?)", (doc,k,json.dumps(obj)))
+            processed += 1
             generated += 1
             report()
             return obj
@@ -210,6 +216,7 @@ def reconcile(root=ROOT, state=STATE):
                     pending.pop(key).cancel()
             fill()
             print("failed", doc, type(exc).__name__, flush=True)
+        processed = before + len(meta[path]["spans"])
         done += 1
         report()
     pool.shutdown()

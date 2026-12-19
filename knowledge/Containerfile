@@ -19,6 +19,8 @@ WORKDIR /code
 COPY --from=rust /build/target/release/jev-engine .
 RUN echo "ba05839ec990d3f9f8cb28bcb17418f18911c2cb943d25e6fd48e46a52a03b54  jev-engine" | sha256sum -c -
 COPY engine/adapter/*.py ./
+# Ollaya 0.18 can leave the CUDA worker allocated after its idle timeout.
+RUN grep -q '"keep_alive": "3m"' engine_adapter.py && sed -i 's/"keep_alive": "3m"/"keep_alive": "-1"/' engine_adapter.py
 COPY *.py ./
 COPY notes /usr/local/bin/
 RUN chmod 755 /usr/local/bin/notes && chmod 644 *.py

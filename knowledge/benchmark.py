@@ -34,19 +34,38 @@ def questions(conn):
             break
 
 
+def structured(card, body, derived):
+    """Hold spans and graph metadata constant while removing model output."""
+    source = body.encode()
+    claims = []
+    for span in card["claims"]:
+        raw = source[span["start"]:span["end"]].decode()
+        claims.append(dict(span, label=" ".join(raw.split()[:16])))
+    return dict(card, claims=claims, topics=derived["topics"] + card["tags"],
+                entities=derived["entities"] + [card["path"]] + card["aliases"]
+                + card["wikilinks"] + card["backlinks"])
+
+
 def benchmark(state=STATE):
     live = state / "jev.db"
     with tempfile.TemporaryDirectory(dir=state) as d, sqlite3.connect(live) as source:
         source.execute("BEGIN")
         baseline = d + "/baseline.db"
         enriched = d + "/enriched.db"
+        parsed = d + "/structured.db"
         # Private disposable copies avoid warming live decisions or modifying cards.
         for doc, body, card in source.execute("SELECT id,body,card FROM docs JOIN cards ON doc=docs.row"):
             engine(baseline,"ingest",id=doc,text=body)
             engine(enriched,"ingest",id=doc,text=body,card=json.loads(card))
+        with sqlite3.connect(baseline) as base:
+            for doc, body, raw in source.execute("SELECT id,body,card FROM docs JOIN cards ON doc=docs.row"):
+                derived = base.execute("SELECT card FROM docs JOIN cards ON doc=docs.row WHERE id=?",
+                                       (doc,)).fetchone()[0]
+                control = structured(json.loads(raw), body, json.loads(derived))
+                engine(parsed, "ingest", id=doc, text=body, card=control)
         metrics = {}
         for expected, q, kind in questions(source):
-            for name, db in (("deterministic",baseline),("enriched",enriched)):
+            for name, db in (("deterministic",baseline),("structured",parsed),("enriched",enriched)):
                 m = metrics.setdefault(kind,{}).setdefault(name,dict(n=0,shortlist8=0,hit5=0,mrr5=0))
                 candidates = engine(db,"card_lookup",query=q,max_docs=8)["candidates"]
                 results = query(db,q)
