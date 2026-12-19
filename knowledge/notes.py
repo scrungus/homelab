@@ -195,18 +195,13 @@ def search(text):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["watch"]:
-        while True:
-            if Path("/ready/initial").exists():
-                try:
-                    reconcile()
-                except Exception as exc:
-                    print("scan failed", type(exc).__name__, flush=True)
-            time.sleep(30)
+    if sys.argv[1:] == ["benchmark"]:
+        f = STATE / "benchmark-v1.json"
+        print(f.read_text() if f.exists() else "Awaiting completed ingestion and evaluation")
     elif sys.argv[1:] == ["status"]:
         f = STATE / "progress.json"
         print(f.read_text() if f.exists() else "Awaiting initial sync")
     elif sys.argv[1:2] == ["search"] and len(sys.argv) > 2:
         print(json.dumps(search(" ".join(sys.argv[2:])), ensure_ascii=False))
     else:
-        sys.exit("notes status | notes search QUERY")
+        sys.exit("notes status | notes benchmark | notes search QUERY")

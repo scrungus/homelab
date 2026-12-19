@@ -1,3 +1,4 @@
 #!/bin/sh
 umask 077
+if [ "$1" = watch ]; then exec /usr/bin/python3 /code/watch.py; fi
 exec /usr/bin/python3 /code/notes.py "$@"
