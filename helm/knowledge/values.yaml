@@ -3,4 +3,4 @@ storage:
   auth: 2Gi
   ready: 16Mi
   index: 50Gi
-sync: registry.lab/knowledge/sync@sha256:ccb8bd1d4d3437783d265642eca47c35565ad250e85c6e028ea37dcd3b985260
+sync: registry.lab/knowledge/sync@sha256:2e45bbc77de2850299ccd62efc7f2a4e670df9dffbc04885cabe253cd357e64b
