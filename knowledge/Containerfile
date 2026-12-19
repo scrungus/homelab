@@ -4,9 +4,21 @@ COPY package*.json ./
 RUN npm ci --no-audit --no-fund && node -e 'new (require("better-sqlite3"))(":memory:")'
 ENV PATH="/app/node_modules/.bin:$PATH" HOME=/auth
 COPY login sync ./
+RUN chmod 644 login sync
 CMD ["sh","/app/sync"]
 
 FROM docker.io/library/rust@sha256:45c1c35cd364b8055e9e86f8ecd3e8c874b2dcb658d8a4f94b5d111aa0d651a2 AS rust
 WORKDIR /build
 COPY engine/ .
 RUN cargo test --locked --release && cargo build --locked --release
+
+FROM docker.io/library/debian@sha256:110eb7328fd5fe79e6ffe98b9049db1d444f645f6978f5b3575aefdf998d4dea
+RUN apt-get update && apt-get install --no-install-recommends -y python3 python3-yaml python3-markdown-it ripgrep libgomp1 && rm -rf /var/lib/apt/lists/*
+WORKDIR /code
+COPY --from=rust /build/target/release/jev-engine .
+COPY engine/adapter/*.py ./
+COPY *.py ./
+COPY notes /usr/local/bin/
+RUN chmod 755 /usr/local/bin/notes && chmod 644 *.py
+ENV HOME=/tmp PYTHONDONTWRITEBYTECODE=1
+CMD ["notes","watch"]

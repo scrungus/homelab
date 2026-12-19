@@ -1,0 +1,79 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: isolate-index
+spec:
+  podSelector: {matchLabels: {app: jev}}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jev
+spec:
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: jev}
+  template:
+    metadata:
+      labels: {app: jev}
+      annotations:
+        kubectl.kubernetes.io/default-container: index
+    spec:
+      runtimeClassName: nvidia
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: index
+          image: {{ .Values.index }}
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: vault, mountPath: /vault, readOnly: true}
+            - {name: ready, mountPath: /ready, readOnly: true}
+            - {name: index, mountPath: /data}
+        - name: scorer
+          image: {{ .Values.index }}
+          securityContext: *restricted
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              cd /opt/local/models
+              echo "dd4bf88aa50bebb02e7a26fbebed14682befd037e3e89789ee22b9793f82d226  manifests/ollaya.dev/library/winnow/e4b" | sha256sum -c -
+              exec /opt/local/runtime/bin/ollaya serve >/dev/null 2>&1
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: OLLAYA_HOST, value: "127.0.0.1:11435"}
+            - {name: OLLAYA_DEVICE, value: "cuda:0"}
+            - {name: OLLAYA_MODELS, value: /opt/local/models}
+            - {name: NVIDIA_DRIVER_CAPABILITIES, value: "compute,utility"}
+          resources:
+            limits: {nvidia.com/gpu: 1}
+          volumeMounts:
+            - {name: models, mountPath: /opt/local, readOnly: true}
+        - name: metadata
+          image: ghcr.io/ggml-org/llama.cpp@sha256:b5197d09c3a2c93bd2b8348b4e9c1080975213ed101f3af1b96276f27ab9a30b
+          securityContext: *restricted
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              exec /app/llama-server -m /model/qwen.gguf --host 127.0.0.1 --port 11436 -t 6 -c 8192 -np 1 --no-webui >/dev/null 2>&1
+          resources:
+            limits: {cpu: "7", memory: 6Gi}
+          volumeMounts:
+            - {name: models, mountPath: /model, readOnly: true}
+      volumes:
+        - name: models
+          hostPath: {path: /home/codex-homelab/knowledge-model, type: Directory}
+        - name: vault
+          persistentVolumeClaim: {claimName: vault, readOnly: true}
+        - name: ready
+          persistentVolumeClaim: {claimName: ready, readOnly: true}
+        - name: index
+          persistentVolumeClaim: {claimName: index}

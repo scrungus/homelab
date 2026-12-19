@@ -1,0 +1,5 @@
+#!/bin/bash
+set -eu
+git -C "$1" archive 4f82ad384e21d428434139f5d126d79e245e7b4e --prefix=engine/ | tar xf -
+podman build --layers -t localhost/knowledge-sync --target sync .
+podman build --layers -t localhost/knowledge-index .
