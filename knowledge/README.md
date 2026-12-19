@@ -54,7 +54,7 @@ Run bash build /path/to/jev-engine from a clean knowledge directory with
 Podman and the pinned Git object locally available. The Rust build uses
 Cargo.lock and the official CLI uses npm ci. Publish both images to the
 internal registry and update helm/knowledge/values.yaml by digest.
-Debian security packages use the repositories current at build time.
+Debian packages are version locked. Use a Debian archive if packages have been superseded. The build checks the release binary digest.
 The separate read-only model directory on high-end-machine contains the
 existing Winnow models directory and runtime extracted from winnow-art
 (runtime.tar.zst then cuda-check/pack.tar.zst), plus qwen.gguf from

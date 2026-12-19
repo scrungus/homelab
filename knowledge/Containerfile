@@ -13,9 +13,11 @@ COPY engine/ .
 RUN cargo test --locked --release && cargo build --locked --release
 
 FROM docker.io/library/debian@sha256:110eb7328fd5fe79e6ffe98b9049db1d444f645f6978f5b3575aefdf998d4dea
-RUN apt-get update && apt-get install --no-install-recommends -y python3 python3-yaml python3-markdown-it ripgrep libgomp1 && rm -rf /var/lib/apt/lists/*
+COPY debian.lock /debian.lock
+RUN apt-get update && apt-get install --no-install-recommends -y $(cat /debian.lock) && rm -rf /var/lib/apt/lists/*
 WORKDIR /code
 COPY --from=rust /build/target/release/jev-engine .
+RUN echo "ba05839ec990d3f9f8cb28bcb17418f18911c2cb943d25e6fd48e46a52a03b54  jev-engine" | sha256sum -c -
 COPY engine/adapter/*.py ./
 COPY *.py ./
 COPY notes /usr/local/bin/
