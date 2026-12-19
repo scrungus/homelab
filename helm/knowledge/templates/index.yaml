@@ -39,14 +39,21 @@ spec:
             - {name: ready, mountPath: /ready, readOnly: true}
             - {name: index, mountPath: /data}
         - name: scorer
-          image: {{ .Values.index }}
+          image: ghcr.io/ggml-org/llama.cpp@sha256:1afd6266a63d6eafa73b352109f2cd83e98db2617ee00301a6466516d60ecaa7
           securityContext: *restricted
-          command: ["/bin/sh", "-ec"]
+          command: ["/bin/bash", "-ec"]
           args:
             - |
               cd /opt/local/models
               echo "dd4bf88aa50bebb02e7a26fbebed14682befd037e3e89789ee22b9793f82d226  manifests/ollaya.dev/library/winnow/e4b" | sha256sum -c -
-              exec /opt/local/runtime/bin/ollaya serve >/dev/null 2>&1
+              # Both processes share one allocated GPU slot and only listen on loopback.
+              /opt/local/runtime/bin/ollaya serve >/dev/null 2>&1 &
+              scorer=$!
+              /app/llama-server -m /opt/local/qwen.gguf --host 127.0.0.1 --port 11436 -ngl 99 -t 6 -c 24576 -np 8 --no-webui >/dev/null 2>&1 &
+              metadata=$!
+              trap 'kill "$scorer" "$metadata" 2>/dev/null || true' EXIT
+              wait -n
+              exit 1
           env:
             - {name: HOME, value: /tmp}
             - {name: OLLAYA_HOST, value: "127.0.0.1:11435"}
@@ -57,17 +64,6 @@ spec:
             limits: {nvidia.com/gpu: 1}
           volumeMounts:
             - {name: models, mountPath: /opt/local, readOnly: true}
-        - name: metadata
-          image: ghcr.io/ggml-org/llama.cpp@sha256:b5197d09c3a2c93bd2b8348b4e9c1080975213ed101f3af1b96276f27ab9a30b
-          securityContext: *restricted
-          command: ["/bin/sh", "-ec"]
-          args:
-            - |
-              exec /app/llama-server -m /model/qwen.gguf --host 127.0.0.1 --port 11436 -t 6 -c 8192 -np 1 --no-webui >/dev/null 2>&1
-          resources:
-            limits: {cpu: "7", memory: 6Gi}
-          volumeMounts:
-            - {name: models, mountPath: /model, readOnly: true}
       volumes:
         - name: models
           hostPath: {path: /home/codex-homelab/knowledge-model, type: Directory}
