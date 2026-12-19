@@ -49,6 +49,7 @@ spec:
               # Both processes share one allocated GPU slot and only listen on loopback.
               /opt/local/runtime/bin/ollaya serve >/dev/null 2>&1 &
               scorer=$!
+              cd /app
               /app/llama-server -m /opt/local/qwen.gguf --host 127.0.0.1 --port 11436 -ngl 99 -t 6 -c 24576 -np 8 --no-webui >/dev/null 2>&1 &
               metadata=$!
               trap 'kill "$scorer" "$metadata" 2>/dev/null || true' EXIT
